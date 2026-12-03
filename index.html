@@ -197,6 +197,26 @@
     .bonus-grid { display: grid; grid-template-columns: 1fr 110px; gap: 6px 10px; align-items: center; font-size: 14px; }
     .bonus-grid .num { font-size: 16px; padding: 8px; }
 
+    /* ---------- Grafiek ---------- */
+    .iconbtn svg.ico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .legend { display: flex; gap: 16px; font-size: 14px; margin-bottom: 6px; flex-wrap: wrap; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 16px; height: 3px; border-radius: 2px; background: var(--c); }
+    .legend .ref i { height: 0; border-top: 2px dashed #b9ae95; background: none; }
+    .chart-wrap { position: relative; touch-action: none; }
+    #chart { display: block; width: 100%; }
+    #chart text { font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--muted); font-variant-numeric: tabular-nums; }
+    #chart .lbl { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+    #chart .end { font-size: 12px; font-weight: 700; fill: var(--ink); }
+    .tip {
+      position: absolute; top: 4px; pointer-events: none; background: #fff; color: var(--ink);
+      border: 1px solid #e0d9c8; border-radius: 10px; padding: 6px 9px; font-size: 13px; line-height: 1.45;
+      box-shadow: 0 4px 14px rgba(0,0,0,.15); white-space: nowrap; display: none;
+    }
+    .tip b { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+    .chart-empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+
     /* ---------- Vuurwerk ---------- */
     #fx { position: fixed; inset: 0; z-index: 100; pointer-events: none; display: none; }
     #win {
@@ -219,6 +239,7 @@
       <div class="topbar">
         <h1>♠ Canasta <small id="target-label"></small></h1>
         <div style="display:flex; gap:6px">
+          <button class="iconbtn" id="btn-chart" title="Standverloop" aria-label="Standverloop"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M6.5 15.5l4-5 3.5 3 5.5-7"/></svg></button>
           <button class="iconbtn" id="btn-new" title="Nieuw spel" aria-label="Nieuw spel">↺</button>
           <button class="iconbtn" id="btn-settings" title="Instellingen" aria-label="Instellingen"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg></button>
         </div>
@@ -248,6 +269,18 @@
       <div class="dlg-foot">
         <button type="button" class="btn danger" id="btn-del-round" hidden>Verwijderen</button>
         <button class="btn primary" value="save" id="btn-save-round">Opslaan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Standverloop -->
+  <dialog id="dlg-chart">
+    <form method="dialog" class="dlg">
+      <div class="dlg-head"><h2>Standverloop</h2><button class="x" value="cancel" aria-label="Sluiten">×</button></div>
+      <div class="dlg-body">
+        <div class="legend" id="chart-legend"></div>
+        <div class="chart-wrap" id="chart-wrap"><svg id="chart" role="img" aria-label="Lijngrafiek van de stand per ronde"></svg><div class="tip" id="chart-tip"></div></div>
+        <p class="hint">Tik of veeg over de grafiek voor de stand per ronde. Stippellijnen: de grenzen voor uitkomen en de eindscore.</p>
       </div>
     </form>
   </dialog>
@@ -629,6 +662,95 @@ $('#rounds').addEventListener('click', e => {
   if (r) openRound(+r.dataset.idx);
 });
 $('#btn-add').addEventListener('click', () => openRound());
+
+/* ---------- Standverloop (lijngrafiek) ---------- */
+const HEX = ['#2f7fd1', '#d1552f'];
+function niceStep(range, count) {
+  const raw = range / count, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / mag;
+  return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
+}
+let chartGeo = null;
+function renderChart() {
+  const svg = $('#chart'), wrap = $('#chart-wrap'), tip = $('#chart-tip');
+  tip.style.display = 'none';
+  $('#chart-legend').innerHTML = [0, 1].map(i => `<span style="--c:${COLORS[i]}"><i></i>${esc(state.names[i])}</span>`).join('')
+    + '<span class="ref"><i></i>grens / doel</span>';
+  const n = state.rounds.length;
+  if (!n) { svg.style.display = 'none'; wrap.querySelector('.chart-empty') || wrap.insertAdjacentHTML('beforeend', '<div class="chart-empty">Nog geen rondes gespeeld.</div>'); return; }
+  wrap.querySelector('.chart-empty')?.remove();
+  svg.style.display = '';
+  const series = [[0], [0]];
+  state.rounds.forEach(r => { series[0].push(series[0].at(-1) + r.scores[0]); series[1].push(series[1].at(-1) + r.scores[1]); });
+  const all = series.flat();
+  const W = wrap.clientWidth, H = Math.max(220, Math.min(340, Math.round(W * 0.75)));
+  const nameW = Math.min(90, Math.max(...state.names.map(s => s.length)) * 7 + 10);
+  const m = { l: 44, r: nameW, t: 16, b: 26 };
+  let lo = Math.min(0, ...all), hi = Math.max(1000, ...all);
+  const step = niceStep(hi - lo, 5);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi * 1.04 / step) * step;
+  const X = i => m.l + i * (W - m.l - m.r) / n;
+  const Y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
+  let g = '', lbl = ''; // lbl: labels die over de lijnen heen komen
+  // raster en y-as (onopvallend)
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#c9c0ab' : '#ece6d8'}" stroke-width="1"/>`;
+    g += `<text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  }
+  // grenzen voor uitkomen + eindscore
+  for (const t of sortedThresholds()) {
+    if (t.from === null || t.from <= lo || t.from >= hi || t.from === 0) continue;
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t.from)}" y2="${Y(t.from)}" stroke="#b9ae95" stroke-width="1" stroke-dasharray="4 4"/>`;
+    lbl += `<text class="lbl" x="${m.l + 4}" y="${Y(t.from) - 4}">uitkomen ${esc(t.need)}</text>`;
+  }
+  if (state.target > lo && state.target <= hi) {
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(state.target)}" y2="${Y(state.target)}" stroke="#c9952e" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+    lbl += `<text class="lbl" x="${m.l + 4}" y="${Y(state.target) - 4}" style="fill:#9a6f14;font-weight:700">doel ${fmt(state.target)}</text>`;
+  }
+  // x-as: rondenummers
+  const every = Math.ceil(n / Math.floor((W - m.l - m.r) / 28));
+  for (let i = 0; i <= n; i += every) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${i}</text>`;
+  // lijnen + punten
+  series.forEach((sr, k) => {
+    g += `<path d="${sr.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="${HEX[k]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (n <= 25) sr.forEach((v, i) => { if (i) g += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="${HEX[k]}" stroke="#fff" stroke-width="2"/>`; });
+  });
+  g += lbl;
+  // namen aan het einde van de lijnen, zonder overlap
+  let ys = series.map(sr => Y(sr.at(-1)));
+  if (Math.abs(ys[0] - ys[1]) < 14) { const mid = (ys[0] + ys[1]) / 2, up = ys[0] <= ys[1] ? 0 : 1; ys[up] = mid - 7; ys[1 - up] = mid + 7; }
+  series.forEach((sr, k) => { g += `<text class="end" x="${X(n) + 6}" y="${ys[k] + 4}">${esc(state.names[k].slice(0, 12))}</text>`; });
+  // aanwijslijn voor tikken
+  g += `<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="#8a8170" stroke-width="1" visibility="hidden"/>`;
+  g += `<g id="cross-dots"></g>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  svg.innerHTML = g;
+  chartGeo = { X, Y, n, series, m, W, H };
+}
+function chartPoint(clientX) {
+  if (!chartGeo) return;
+  const { X, Y, n, series, m, W } = chartGeo;
+  const rect = $('#chart').getBoundingClientRect();
+  const x = clientX - rect.left;
+  const i = Math.max(0, Math.min(n, Math.round((x - m.l) / ((W - m.l - m.r) / n))));
+  const cross = $('#cross');
+  cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+  $('#cross-dots').innerHTML = series.map((sr, k) => `<circle cx="${X(i)}" cy="${Y(sr[i])}" r="5" fill="${HEX[k]}" stroke="#fff" stroke-width="2"/>`).join('');
+  const tip = $('#chart-tip');
+  tip.innerHTML = `<b>${i ? 'Na ronde ' + i : 'Start'}</b>` + [0, 1].map(k => {
+    const d = i ? series[k][i] - series[k][i - 1] : 0;
+    return `<div><i style="--c:${COLORS[k]}"></i>${esc(state.names[k])}: <strong>${fmt(series[k][i])}</strong>${i ? ` <span style="color:var(--muted)">(${d >= 0 ? '+' : ''}${fmt(d)})</span>` : ''}</div>`;
+  }).join('');
+  tip.style.display = 'block';
+  const tw = tip.offsetWidth;
+  tip.style.left = Math.max(0, Math.min(rect.width - tw, X(i) + (X(i) > rect.width / 2 ? -tw - 12 : 12))) + 'px';
+}
+const cw = $('#chart-wrap');
+cw.addEventListener('pointerdown', e => chartPoint(e.clientX));
+cw.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) chartPoint(e.clientX); });
+cw.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { $('#chart-tip').style.display = 'none'; $('#cross')?.setAttribute('visibility', 'hidden'); $('#cross-dots') && ($('#cross-dots').innerHTML = ''); } });
+$('#btn-chart').addEventListener('click', () => { $('#dlg-chart').showModal(); renderChart(); });
+addEventListener('resize', () => { if ($('#dlg-chart').open) renderChart(); });
 
 /* ---------- Nieuw spel ---------- */
 function newGame(ask = true) {
