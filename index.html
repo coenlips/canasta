@@ -442,7 +442,8 @@ function splitText(sp) {
 const num = v => parseInt(v, 10) || 0;
 const splitScore = sp => num(sp.bonus) + num(sp.cards);
 function emptySplit() { return { bonus: '', cards: '' }; }
-function cardsValue(d) { const c = num(d.cards); return d.neg ? -Math.abs(c) : c; }
+const isNeg = d => d.neg || !d.melded; // niet uitgekomen: kaarten tellen altijd min
+function cardsValue(d) { const c = num(d.cards); return isNeg(d) ? -Math.abs(c) : c; }
 
 /* ---------- Ronde invoeren ---------- */
 let editIdx = null;
@@ -454,7 +455,7 @@ function calcScore(d) {
   const B = state.bonus;
   let s = 0;
   const c = parseInt(d.cards, 10) || 0;
-  s += d.neg ? -Math.abs(c) : c;
+  s += isNeg(d) ? -Math.abs(c) : c;
   s += d.natural * B.natural + d.mixed * B.mixed;
   const red = d.red === 4 ? B.allRedThrees : d.red * B.redThree;
   s += d.melded ? red : -red;
@@ -516,14 +517,14 @@ function renderEntry() {
       <label class="check" ${d.out ? '' : 'style="opacity:.4"'}><input type="checkbox" data-chk="${i}:concealed" ${d.concealed ? 'checked' : ''} ${d.out ? '' : 'disabled'}> Verborgen uit</label>
       <div class="field" style="margin-top:6px"><label>Kaarten tellen</label>
         <div class="signrow">
-          <button type="button" class="signbtn" data-neg="${i}" aria-label="Plus/min">${d.neg ? '−' : '+'}</button>
+          <button type="button" class="signbtn" data-neg="${i}" aria-label="Plus/min" ${d.melded ? '' : 'disabled style="opacity:.6"'}>${isNeg(d) ? '−' : '+'}</button>
           <input class="num" data-cards="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(d.cards)}" placeholder="0">
         </div>
       </div>
       <div class="subtotal ${sc < 0 ? 'neg' : ''}"><span>Totaal</span><b data-sub="${i}">${fmt(sc)}</b></div>
     </div>`;
   }).join('');
-  $('#entry-hint').textContent = 'Kaarten tellen: tafel min hand (+/− om te wisselen). Niet uitgekomen? Vinkje weg: rode drieën tellen negatief.';
+  $('#entry-hint').textContent = 'Kaarten tellen: tafel min hand (+/− om te wisselen). Niet uitgekomen? Vinkje weg: kaarten en rode drieën tellen dan vanzelf min.';
 }
 
 $('#mode-seg').addEventListener('click', e => {
@@ -547,7 +548,7 @@ $('#entry-grid').addEventListener('click', e => {
     return;
   }
   const ng = e.target.closest('[data-neg]');
-  if (ng) { const d = draft.detail[+ng.dataset.neg]; d.neg = !d.neg; renderEntry(); return; }
+  if (ng) { const d = draft.detail[+ng.dataset.neg]; if (!d.melded) return; d.neg = !d.neg; renderEntry(); return; }
   const fl = e.target.closest('[data-flip]');
   if (fl) {
     const [i, k] = fl.dataset.flip.split(':');
@@ -560,7 +561,7 @@ $('#entry-grid').addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.cards !== undefined) {
     const i = +t.dataset.cards;
-    if (t.value.includes('-')) { draft.detail[i].neg = !draft.detail[i].neg; t.value = t.value.replace(/-/g, ''); t.previousElementSibling.textContent = draft.detail[i].neg ? '−' : '+'; }
+    if (t.value.includes('-')) { if (draft.detail[i].melded) draft.detail[i].neg = !draft.detail[i].neg; t.value = t.value.replace(/-/g, ''); t.previousElementSibling.textContent = isNeg(draft.detail[i]) ? '−' : '+'; }
     draft.detail[i].cards = t.value.replace(/[^0-9]/g, '');
     const sc = calcScore(draft.detail[i]);
     const sub = document.querySelector(`[data-sub="${i}"]`);
@@ -589,6 +590,7 @@ $('#entry-grid').addEventListener('change', e => {
     d.melded = true;
   }
   if (k === 'out' && !t.checked) d.concealed = false;
+  if (k === 'melded') { d.neg = false; if (!t.checked) { d.out = false; d.concealed = false; } } // niet uitgekomen kan ook niet uitgaan
   renderEntry();
 });
 
