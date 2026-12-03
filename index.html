@@ -401,7 +401,7 @@ function render() {
       <div class="team-total ${t[i] < 0 ? 'neg' : ''}">${fmt(t[i])}</div>
       <div class="meld ${typeof need === 'string' ? 'word' : ''}"><span>Uitkomen met</span><b class="${typeof need === 'string' ? 'word' : ''}">${esc(need ?? '–')}</b></div>
       <div class="progress"><i style="width:${pct}%"></i></div>
-      <div class="togo">${togo > 0 ? `Nog ${fmt(togo)} te gaan` : 'Doel bereikt!'}${nx ? ` · ${esc(nx.need)} vanaf ${fmt(nx.from)}` : ''}</div>
+      <div class="togo">${togo > 0 ? `Nog ${fmt(togo)} te gaan` : 'Doel bereikt!'}${nx ? `<br>${esc(nx.need)} vanaf ${fmt(nx.from)}` : ''}</div>
     </div>`;
   }).join('');
 
