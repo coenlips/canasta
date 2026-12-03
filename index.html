@@ -514,7 +514,7 @@ function renderEntry() {
       <label class="check"><input type="checkbox" data-chk="${i}:melded" ${d.melded ? 'checked' : ''}> Uitgekomen</label>
       <label class="check"><input type="checkbox" data-chk="${i}:out" ${d.out ? 'checked' : ''}> Uitgegaan</label>
       <label class="check" ${d.out ? '' : 'style="opacity:.4"'}><input type="checkbox" data-chk="${i}:concealed" ${d.concealed ? 'checked' : ''} ${d.out ? '' : 'disabled'}> Verborgen uit</label>
-      <div class="field" style="margin-top:6px"><label>Kaartpunten</label>
+      <div class="field" style="margin-top:6px"><label>Kaarten tellen</label>
         <div class="signrow">
           <button type="button" class="signbtn" data-neg="${i}" aria-label="Plus/min">${d.neg ? '−' : '+'}</button>
           <input class="num" data-cards="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(d.cards)}" placeholder="0">
@@ -523,7 +523,7 @@ function renderEntry() {
       <div class="subtotal ${sc < 0 ? 'neg' : ''}"><span>Totaal</span><b data-sub="${i}">${fmt(sc)}</b></div>
     </div>`;
   }).join('');
-  $('#entry-hint').textContent = 'Kaartpunten: tafel min hand (+/− om te wisselen). Niet uitgekomen? Vinkje weg: rode drieën tellen negatief.';
+  $('#entry-hint').textContent = 'Kaarten tellen: tafel min hand (+/− om te wisselen). Niet uitgekomen? Vinkje weg: rode drieën tellen negatief.';
 }
 
 $('#mode-seg').addEventListener('click', e => {
