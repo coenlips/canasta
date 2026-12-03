@@ -814,7 +814,22 @@ new ResizeObserver(setHeadH).observe(head);
 
 render();
 setHeadH();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Automatisch bijwerken: kijk bij openen en bij terugkomen in de app of er een nieuwe versie is,
+// en laad die meteen (de stand blijft bewaard).
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    if (document.querySelector('dialog[open]')) return; // niet midden in het invoeren
+    reloading = true; location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    addEventListener('pageshow', check);
+  }).catch(() => {});
+}
 </script>
 </body>
 </html>
