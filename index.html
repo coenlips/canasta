@@ -291,9 +291,9 @@
 const KEY = 'canasta-v1';
 
 const DEFAULT_TARGET = 10000;
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 const DEFAULT_THRESHOLDS = [
-  { from: null, need: 15 },
+  { from: null, need: 50 },
   { from: 0, need: 50 },
   { from: 1500, need: 90 },
   { from: 3000, need: 120 },
@@ -778,6 +778,23 @@ function celebrate(w) {
 function closeWin() { $('#win').classList.remove('show'); fxEnd = 0; }
 $('#win-close').addEventListener('click', closeWin);
 $('#win-new').addEventListener('click', () => { closeWin(); stopFx(); newGame(false); });
+
+// Tik je op een getalveld, dan is het meteen leeg zodat je direct een nieuw getal typt.
+// Typ je niets en tik je weg, dan komt het oude getal terug.
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (!t.matches || !t.matches('input.num')) return;
+  t.dataset.prev = t.value;
+  t.dataset.typed = '';
+  t.value = '';
+});
+document.addEventListener('input', e => { if (e.target.dataset && 'prev' in e.target.dataset) e.target.dataset.typed = '1'; }, true);
+document.addEventListener('focusout', e => {
+  const t = e.target;
+  if (!t.matches || !t.matches('input.num') || !('prev' in t.dataset)) return;
+  if (!t.dataset.typed) t.value = t.dataset.prev;
+  delete t.dataset.prev; delete t.dataset.typed;
+});
 
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
