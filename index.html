@@ -149,6 +149,18 @@
     .signbtn { width: 44px; border-radius: 10px; background: #ece6d8; font-size: 20px; font-weight: 800; color: var(--ink); }
     .subtotal { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d9d2c2; display: flex; justify-content: space-between; font-weight: 800; font-size: 18px; }
     .subtotal.neg b { color: var(--red); }
+    .can { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+    .can::before { content: ""; width: 10px; height: 14px; border-radius: 2px; background: var(--cc); box-shadow: 0 0 0 1.5px rgba(255,255,255,.6); }
+    .can.red { --cc: #d32f2f; color: #c62828; }
+    .can.black { --cc: #111; color: #111; }
+    .stepper.red { border: 2px solid #d32f2f; background: #fdeceb; }
+    .stepper.red output { color: #c62828; }
+    .stepper.black { border: 2px solid #111; background: #ecebea; }
+    .stepper.black output { color: #111; }
+    .chip { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 4px; padding: 1px 5px; margin-right: 3px; color: #fff; }
+    .chip.red { background: #d32f2f; }
+    .chip.black { background: #111; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+    .chip.r3 { background: rgba(255,255,255,.12); color: #ff8a80; }
     .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
 
     .set-section { margin-bottom: 20px; }
@@ -282,16 +294,16 @@ const DEFAULT_THRESHOLDS = [
   { from: 3000, need: 120 },
 ];
 const DEFAULT_BONUS = {
-  natural: 500,   // zuivere canasta
-  mixed: 300,     // gemengde canasta
+  natural: 500,   // rode (zuivere) canasta
+  mixed: 300,     // zwarte (gemengde) canasta
   redThree: 100,  // per rode drie
   allRedThrees: 800, // alle vier rode drieën
   goOut: 100,     // uitgaan
   concealed: 100, // extra voor verborgen (in één keer) uitgaan
 };
 const BONUS_LABELS = {
-  natural: 'Zuivere canasta',
-  mixed: 'Gemengde canasta',
+  natural: '<span class="can red">Rode canasta</span> (zuiver)',
+  mixed: '<span class="can black">Zwarte canasta</span> (gemengd)',
   redThree: 'Per rode drie',
   allRedThrees: 'Alle 4 rode drieën',
   goOut: 'Uitgaan',
@@ -378,7 +390,7 @@ function render() {
     run = [run[0] + r.scores[0], run[1] + r.scores[1]];
     const cell = (i) => {
       const s = r.scores[i];
-      const d = r.detail ? detailText(r.detail[i]) : '';
+      const d = r.detail ? detailText(r.detail[i]) : r.split ? splitText(r.split[i]) : '';
       const out = r.detail && r.detail[i].out ? '<span class="out-badge">UIT</span>' : '';
       return `<div class="cell ${i ? 'b' : 'a'}">
         <div class="pts ${s < 0 ? 'neg' : 'pos'}">${fmt(s)}${out}</div>
@@ -392,11 +404,18 @@ function render() {
 }
 function detailText(d) {
   const parts = [];
-  if (d.natural) parts.push(`${d.natural}× zuiver`);
-  if (d.mixed) parts.push(`${d.mixed}× gemengd`);
-  if (d.red) parts.push(`${d.red}× r3${d.melded ? '' : ' (−)'}`);
-  return parts.join(' · ');
+  if (d.natural) parts.push(`<span class="chip red">${d.natural}× rood</span>`);
+  if (d.mixed) parts.push(`<span class="chip black">${d.mixed}× zwart</span>`);
+  if (d.red) parts.push(`<span class="chip r3">${d.red}× r3${d.melded ? '' : ' (−)'}</span>`);
+  return parts.join('');
 }
+function splitText(sp) {
+  const c = num(sp.cards); return `${fmt(num(sp.bonus))} ${c < 0 ? "−" : "+"} ${fmt(Math.abs(c))} kaarten`;
+}
+const num = v => parseInt(v, 10) || 0;
+const splitScore = sp => num(sp.bonus) + num(sp.cards);
+function emptySplit() { return { bonus: '', cards: '' }; }
+function cardsValue(d) { const c = num(d.cards); return d.neg ? -Math.abs(c) : c; }
 
 /* ---------- Ronde invoeren ---------- */
 let editIdx = null;
@@ -422,9 +441,11 @@ function openRound(idx = null) {
   draft = {
     mode: r ? (r.detail ? 'calc' : 'direct') : state.mode,
     detail: r && r.detail ? clone(r.detail) : [emptyDetail(), emptyDetail()],
-    direct: r ? r.scores.map(String) : ['', ''],
+    direct: [emptySplit(), emptySplit()],
   };
-  if (r && r.detail) draft.direct = r.scores.map(String);
+  if (r && r.split) draft.direct = clone(r.split);
+  else if (r && r.detail) draft.direct = r.detail.map(d => ({ bonus: String(calcScore(d) - cardsValue(d)), cards: String(cardsValue(d)) }));
+  else if (r) draft.direct = r.scores.map(s => ({ bonus: '', cards: String(s) }));
   $('#round-title').textContent = idx !== null ? `Ronde ${idx + 1} aanpassen` : `Ronde ${state.rounds.length + 1}`;
   $('#btn-del-round').hidden = idx === null;
   renderEntry();
@@ -435,21 +456,28 @@ function renderEntry() {
   document.querySelectorAll('#mode-seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === draft.mode));
   const grid = $('#entry-grid');
   if (draft.mode === 'direct') {
-    grid.innerHTML = [0, 1].map(i => `<div class="entry-col" style="--c:${COLORS[i]}">
-      <h3>${esc(state.names[i])}</h3>
-      <div class="field"><label>Punten deze ronde</label>
+    grid.innerHTML = [0, 1].map(i => {
+      const sp = draft.direct[i];
+      const fld = (k, label) => `<div class="field"><label>${label}</label>
         <div class="signrow">
-          <button type="button" class="signbtn" data-flip="${i}" aria-label="Plus/min">±</button>
-          <input class="num" data-direct="${i}" type="text" inputmode="numeric" pattern="-?[0-9]*" value="${esc(draft.direct[i])}" placeholder="0">
-        </div>
-      </div></div>`).join('');
-    $('#entry-hint').textContent = 'Vul de totale score van de ronde in. Gebruik ± voor een negatieve score.';
+          <button type="button" class="signbtn" data-flip="${i}:${k}" aria-label="Plus/min">±</button>
+          <input class="num" data-direct="${i}:${k}" type="text" inputmode="numeric" pattern="-?[0-9]*" value="${esc(sp[k])}" placeholder="0">
+        </div></div>`;
+      const sc = splitScore(sp);
+      return `<div class="entry-col" style="--c:${COLORS[i]}">
+        <h3>${esc(state.names[i])}</h3>
+        ${fld('bonus', 'Drieën en canasta’s')}
+        ${fld('cards', 'Kaarten tellen')}
+        <div class="subtotal ${sc < 0 ? 'neg' : ''}"><span>Totaal</span><b data-sub="${i}">${fmt(sc)}</b></div>
+      </div>`;
+    }).join('');
+    $('#entry-hint').textContent = 'Eerste veld: de punten voor rode en zwarte canasta’s, rode drieën en uitgaan. Tweede veld: de getelde kaarten (tafel min hand). Gebruik ± voor een negatief getal.';
     return;
   }
   grid.innerHTML = [0, 1].map(i => {
     const d = draft.detail[i];
-    const step = (k, label, max) => `<div class="field"><label>${label}</label>
-      <div class="stepper"><button type="button" data-step="${i}:${k}:-1">−</button><output>${d[k]}</output><button type="button" data-step="${i}:${k}:1:${max}">+</button></div></div>`;
+    const step = (k, label, max, cls = '') => `<div class="field"><label>${label}</label>
+      <div class="stepper ${cls}"><button type="button" data-step="${i}:${k}:-1">−</button><output>${d[k]}</output><button type="button" data-step="${i}:${k}:1:${max}">+</button></div></div>`;
     const sc = calcScore(d);
     return `<div class="entry-col" style="--c:${COLORS[i]}">
       <h3>${esc(state.names[i])}</h3>
@@ -459,8 +487,8 @@ function renderEntry() {
           <input class="num" data-cards="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(d.cards)}" placeholder="0">
         </div>
       </div>
-      ${step('natural', 'Zuivere canasta’s', 20)}
-      ${step('mixed', 'Gemengde canasta’s', 20)}
+      ${step('natural', '<span class="can red">Rode canasta’s</span>', 20, 'red')}
+      ${step('mixed', '<span class="can black">Zwarte canasta’s</span>', 20, 'black')}
       ${step('red', 'Rode drieën', 4)}
       <label class="check"><input type="checkbox" data-chk="${i}:melded" ${d.melded ? 'checked' : ''}> Uitgekomen</label>
       <label class="check"><input type="checkbox" data-chk="${i}:out" ${d.out ? 'checked' : ''}> Uitgegaan</label>
@@ -474,7 +502,8 @@ function renderEntry() {
 $('#mode-seg').addEventListener('click', e => {
   const b = e.target.closest('button[data-mode]');
   if (!b) return;
-  if (b.dataset.mode === 'direct' && draft.mode === 'calc') draft.direct = draft.detail.map(d => String(calcScore(d)));
+  if (b.dataset.mode === 'direct' && draft.mode === 'calc')
+    draft.direct = draft.detail.map(d => ({ bonus: String(calcScore(d) - cardsValue(d)), cards: String(cardsValue(d)) }));
   draft.mode = b.dataset.mode;
   state.mode = draft.mode; save();
   renderEntry();
@@ -494,9 +523,9 @@ $('#entry-grid').addEventListener('click', e => {
   if (ng) { const d = draft.detail[+ng.dataset.neg]; d.neg = !d.neg; renderEntry(); return; }
   const fl = e.target.closest('[data-flip]');
   if (fl) {
-    const i = +fl.dataset.flip;
-    const v = draft.direct[i].trim();
-    draft.direct[i] = v.startsWith('-') ? v.slice(1) : '-' + v;
+    const [i, k] = fl.dataset.flip.split(':');
+    const v = draft.direct[+i][k].trim();
+    draft.direct[+i][k] = v.startsWith('-') ? v.slice(1) : '-' + v;
     renderEntry();
   }
 });
@@ -511,7 +540,14 @@ $('#entry-grid').addEventListener('input', e => {
     sub.textContent = fmt(sc);
     sub.parentElement.classList.toggle('neg', sc < 0);
   }
-  if (t.dataset.direct !== undefined) draft.direct[+t.dataset.direct] = t.value.replace(/[^0-9-]/g, '');
+  if (t.dataset.direct !== undefined) {
+    const [i, k] = t.dataset.direct.split(':');
+    draft.direct[+i][k] = t.value.replace(/[^0-9-]/g, '');
+    const sc = splitScore(draft.direct[+i]);
+    const sub = document.querySelector(`[data-sub="${i}"]`);
+    sub.textContent = fmt(sc);
+    sub.parentElement.classList.toggle('neg', sc < 0);
+  }
 });
 $('#entry-grid').addEventListener('change', e => {
   const t = e.target;
@@ -534,8 +570,7 @@ $('#round-form').addEventListener('submit', e => {
   if (v !== 'save') return;
   let rec;
   if (draft.mode === 'direct') {
-    const scores = draft.direct.map(s => parseInt(s, 10) || 0);
-    rec = { scores };
+    rec = { scores: draft.direct.map(splitScore), split: clone(draft.direct) };
   } else {
     rec = { scores: draft.detail.map(calcScore), detail: clone(draft.detail) };
   }
