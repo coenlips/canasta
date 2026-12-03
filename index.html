@@ -29,6 +29,8 @@
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    /* Niet inzoomen door dubbeltikken (knijpen om te zoomen blijft wel werken) */
+    html, body, * { touch-action: manipulation; }
     html, body { margin: 0; height: 100%; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
