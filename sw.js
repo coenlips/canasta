@@ -1,5 +1,5 @@
 // Service worker voor de Canasta-teller: zorgt dat hij ook offline werkt.
-const CACHE = 'canasta-v9';
+const CACHE = 'canasta-v10';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {

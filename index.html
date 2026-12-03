@@ -44,7 +44,8 @@
 
     /* ---------- Vaste kop ---------- */
     header {
-      position: sticky; top: 0; z-index: 10;
+      /* vast bovenaan, niet in de bladerbare pagina: anders tekent iOS er een waas overheen */
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
       padding: calc(var(--safe-top) + 10px) 12px 10px;
       background: #0a2c21;
       border-bottom: 1px solid var(--line);
@@ -82,7 +83,7 @@
     .progress i { display: block; height: 100%; background: var(--c); width: 0; transition: width .4s; }
 
     /* ---------- Rondes ---------- */
-    main { padding: 12px 12px calc(var(--safe-bottom) + 100px); max-width: 720px; margin: 0 auto; }
+    main { padding: calc(var(--head-h, 220px) + 12px) 12px calc(var(--safe-bottom) + 100px); max-width: 720px; margin: 0 auto; }
     header .inner { max-width: 720px; margin: 0 auto; }
     .rounds { display: flex; flex-direction: column; gap: 8px; }
     .round {
@@ -806,7 +807,13 @@ document.addEventListener('focusout', e => {
   delete t.dataset.prev; delete t.dataset.typed;
 });
 
+// ruimte boven de rondes = hoogte van de vaste kop
+const head = document.querySelector('header');
+const setHeadH = () => document.documentElement.style.setProperty('--head-h', head.offsetHeight + 'px');
+new ResizeObserver(setHeadH).observe(head);
+
 render();
+setHeadH();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
