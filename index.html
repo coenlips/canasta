@@ -163,6 +163,9 @@
     .chip { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 4px; padding: 1px 5px; margin-right: 3px; color: #fff; }
     .chip.red { background: #d32f2f; }
     .chip.black { background: #111; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+    .suit3 { color: #d32f2f; display: inline-flex; gap: 1px; margin-right: 4px; vertical-align: -0.15em; }
+    .suit3 svg { width: 1.05em; height: 1.05em; fill: currentColor; }
+    .chip.r3 .suit3 { color: #ff5a52; margin-right: 2px; }
     .chip.r3 { background: rgba(255,255,255,.12); color: #ff8a80; }
     .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
 
@@ -311,8 +314,8 @@ const DEFAULT_BONUS = {
 const BONUS_LABELS = {
   natural: '<span class="can red">Rode canasta</span> (zuiver)',
   mixed: '<span class="can black">Zwarte canasta</span> (gemengd)',
-  redThree: 'Per rode drie',
-  allRedThrees: 'Alle 4 rode drieën',
+  redThree: '<span class="suit3"><svg viewBox="0 0 24 24"><path d="M12 21.5C6 16.5 1.5 12.8 1.5 8A5.3 5.3 0 0 1 12 5.6 5.3 5.3 0 0 1 22.5 8c0 4.8-4.5 8.5-10.5 13.5z"/></svg><svg viewBox="0 0 24 24"><path d="M12 1.5 21 12l-9 10.5L3 12z"/></svg></span>Per rode drie',
+  allRedThrees: '<span class="suit3"><svg viewBox="0 0 24 24"><path d="M12 21.5C6 16.5 1.5 12.8 1.5 8A5.3 5.3 0 0 1 12 5.6 5.3 5.3 0 0 1 22.5 8c0 4.8-4.5 8.5-10.5 13.5z"/></svg><svg viewBox="0 0 24 24"><path d="M12 1.5 21 12l-9 10.5L3 12z"/></svg></span>Alle 4 rode drieën',
   goOut: 'Uitgaan',
   concealed: 'Extra bij verborgen uitgaan',
 };
@@ -416,7 +419,7 @@ function detailText(d) {
   const parts = [];
   if (d.natural) parts.push(`<span class="chip red">${d.natural}× rood</span>`);
   if (d.mixed) parts.push(`<span class="chip black">${d.mixed}× zwart</span>`);
-  if (d.red) parts.push(`<span class="chip r3">${d.red}× r3${d.melded ? '' : ' (−)'}</span>`);
+  if (d.red) parts.push(`<span class="chip r3"><span class="suit3"><svg viewBox="0 0 24 24"><path d="M12 21.5C6 16.5 1.5 12.8 1.5 8A5.3 5.3 0 0 1 12 5.6 5.3 5.3 0 0 1 22.5 8c0 4.8-4.5 8.5-10.5 13.5z"/></svg><svg viewBox="0 0 24 24"><path d="M12 1.5 21 12l-9 10.5L3 12z"/></svg></span>${d.red}× 3${d.melded ? '' : ' (−)'}</span>`);
   return parts.join('');
 }
 function splitText(sp) {
@@ -499,7 +502,7 @@ function renderEntry() {
       </div>
       ${step('natural', '<span class="can red">Rode canasta’s</span>', 20, 'red')}
       ${step('mixed', '<span class="can black">Zwarte canasta’s</span>', 20, 'black')}
-      ${step('red', 'Rode drieën', 4)}
+      ${step('red', '<span class="suit3"><svg viewBox="0 0 24 24"><path d="M12 21.5C6 16.5 1.5 12.8 1.5 8A5.3 5.3 0 0 1 12 5.6 5.3 5.3 0 0 1 22.5 8c0 4.8-4.5 8.5-10.5 13.5z"/></svg><svg viewBox="0 0 24 24"><path d="M12 1.5 21 12l-9 10.5L3 12z"/></svg></span>Rode drieën', 4)}
       <label class="check"><input type="checkbox" data-chk="${i}:melded" ${d.melded ? 'checked' : ''}> Uitgekomen</label>
       <label class="check"><input type="checkbox" data-chk="${i}:out" ${d.out ? 'checked' : ''}> Uitgegaan</label>
       <label class="check" ${d.out ? '' : 'style="opacity:.4"'}><input type="checkbox" data-chk="${i}:concealed" ${d.concealed ? 'checked' : ''} ${d.out ? '' : 'disabled'}> Verborgen uit</label>
