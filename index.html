@@ -280,7 +280,8 @@
       <div class="dlg-body">
         <div class="legend" id="chart-legend"></div>
         <div class="chart-wrap" id="chart-wrap"><svg id="chart" role="img" aria-label="Lijngrafiek van de stand per ronde"></svg><div class="tip" id="chart-tip"></div></div>
-        <p class="hint">Tik of veeg over de grafiek voor de stand per ronde. Stippellijnen: de grenzen voor uitkomen en de eindscore.</p>
+        <p class="hint" id="chart-est" style="color:var(--ink);font-size:14px"></p>
+        <p class="hint">Tik of veeg over de grafiek voor de stand per ronde. Stippellijnen: de grenzen voor uitkomen en de eindscore; de gouden stippellijn rechts is de verwachte laatste ronde.</p>
       </div>
     </form>
   </dialog>
@@ -686,10 +687,13 @@ function renderChart() {
   const W = wrap.clientWidth, H = Math.max(220, Math.min(340, Math.round(W * 0.75)));
   const nameW = Math.min(90, Math.max(...state.names.map(s => s.length)) * 7 + 10);
   const m = { l: 44, r: nameW, t: 16, b: 26 };
-  let lo = Math.min(0, ...all), hi = Math.max(1000, ...all);
+  // y-as tot de eindscore; x-as tot het verwachte aantal rondes (huidig gemiddelde per ronde van wie het snelst gaat)
+  const est = estimateRounds(series, n);
+  const nX = Math.max(n, est || 0, 1);
+  let lo = Math.min(0, ...all), hi = Math.max(state.target, ...all);
   const step = niceStep(hi - lo, 5);
-  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi * 1.04 / step) * step;
-  const X = i => m.l + i * (W - m.l - m.r) / n;
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step - 1e-9) * step;
+  const X = i => m.l + i * (W - m.l - m.r) / nX;
   const Y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
   let g = '', lbl = ''; // lbl: labels die over de lijnen heen komen
   // raster en y-as (onopvallend)
@@ -701,15 +705,19 @@ function renderChart() {
   for (const t of sortedThresholds()) {
     if (t.from === null || t.from <= lo || t.from >= hi || t.from === 0) continue;
     g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t.from)}" y2="${Y(t.from)}" stroke="#b9ae95" stroke-width="1" stroke-dasharray="4 4"/>`;
-    lbl += `<text class="lbl" x="${m.l + 4}" y="${Y(t.from) - 4}">uitkomen ${esc(t.need)}</text>`;
+    lbl += `<text class="lbl" x="${W - m.r - 6}" y="${Y(t.from) - 4}" text-anchor="end">uitkomen ${esc(t.need)}</text>`;
   }
   if (state.target > lo && state.target <= hi) {
     g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(state.target)}" y2="${Y(state.target)}" stroke="#c9952e" stroke-width="1.5" stroke-dasharray="6 4"/>`;
-    lbl += `<text class="lbl" x="${m.l + 4}" y="${Y(state.target) - 4}" style="fill:#9a6f14;font-weight:700">doel ${fmt(state.target)}</text>`;
+    lbl += `<text class="lbl" x="${W - m.r - 6}" y="${Y(state.target) - 4}" text-anchor="end" style="fill:#9a6f14;font-weight:700">doel ${fmt(state.target)}</text>`;
   }
   // x-as: rondenummers
-  const every = Math.ceil(n / Math.floor((W - m.l - m.r) / 28));
-  for (let i = 0; i <= n; i += every) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${i}</text>`;
+  const every = Math.ceil(nX / Math.floor((W - m.l - m.r) / 28));
+  for (let i = 0; i <= nX; i += every) if (nX - i >= every / 2 || i === nX) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${i}</text>`;
+  if (nX % every) g += `<text x="${X(nX)}" y="${H - 8}" text-anchor="middle">${nX}</text>`;
+  if (est && est > n) {
+    g += `<line x1="${X(est)}" x2="${X(est)}" y1="${m.t}" y2="${H - m.b}" stroke="#c9952e" stroke-width="1" stroke-dasharray="2 4"/>`;
+  }
   // lijnen + punten
   series.forEach((sr, k) => {
     g += `<path d="${sr.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="${HEX[k]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -725,14 +733,31 @@ function renderChart() {
   g += `<g id="cross-dots"></g>`;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
   svg.innerHTML = g;
-  chartGeo = { X, Y, n, series, m, W, H };
+  chartGeo = { X, Y, n, nX, series, m, W, H };
+  const left = est ? est - n : 0;
+  $('#chart-est').textContent = n && est && left > 0
+    ? `Bij dit tempo is het spel over ongeveer ${left} ronde${left === 1 ? '' : 's'} uit (rond ronde ${est}).`
+    : (winner() !== null ? 'Het spel is uit.' : 'Nog niet te voorspellen: niemand komt er gemiddeld op vooruit.');
+}
+// verwachte ronde waarin iemand de eindscore haalt, op basis van het gemiddelde per ronde tot nu toe
+function estimateRounds(series, n) {
+  if (!n) return null;
+  let best = null;
+  for (const sr of series) {
+    const tot = sr[n], avg = tot / n;
+    if (tot >= state.target) return n;
+    if (avg <= 0) continue;
+    const r = n + Math.ceil((state.target - tot) / avg);
+    if (best === null || r < best) best = r;
+  }
+  return best === null ? null : Math.min(best, 200);
 }
 function chartPoint(clientX) {
   if (!chartGeo) return;
   const { X, Y, n, series, m, W } = chartGeo;
   const rect = $('#chart').getBoundingClientRect();
   const x = clientX - rect.left;
-  const i = Math.max(0, Math.min(n, Math.round((x - m.l) / ((W - m.l - m.r) / n))));
+  const i = Math.max(0, Math.min(n, Math.round((x - m.l) / ((W - m.l - m.r) / chartGeo.nX))));
   const cross = $('#cross');
   cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
   $('#cross-dots').innerHTML = series.map((sr, k) => `<circle cx="${X(i)}" cy="${Y(sr[i])}" r="5" fill="${HEX[k]}" stroke="#fff" stroke-width="2"/>`).join('');
