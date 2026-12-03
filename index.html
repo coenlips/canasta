@@ -31,7 +31,8 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     /* Niet inzoomen door dubbeltikken (knijpen om te zoomen blijft wel werken) */
     html, body, * { touch-action: manipulation; }
-    html, body { margin: 0; height: 100%; }
+    html { background: var(--felt); }
+    html, body { margin: 0; min-height: 100%; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: radial-gradient(ellipse at top, var(--felt-2), var(--felt) 70%) fixed;
@@ -115,44 +116,50 @@
     /* ---------- Dialogen ---------- */
     dialog {
       border: 0; padding: 0; border-radius: 18px; width: min(560px, calc(100vw - 20px));
-      max-height: calc(100dvh - 30px); background: var(--card); color: var(--ink);
+      background: var(--card);
+      /* binnen het zichtbare deel blijven: niet onder de statusbalk of de balk onderaan */
+      position: fixed; top: calc(var(--safe-top) + 8px); bottom: calc(var(--safe-bottom) + 8px); margin: auto;
+      max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 16px);
+      max-height: calc(100svh - var(--safe-top) - var(--safe-bottom) - 16px);
+      overflow: hidden; color: var(--ink);
       box-shadow: 0 20px 60px rgba(0,0,0,.5);
     }
     dialog::backdrop { background: rgba(0,0,0,.55); }
-    .dlg { display: flex; flex-direction: column; max-height: calc(100dvh - 30px); }
-    .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #e6e0d2; }
+    .dlg { display: flex; flex-direction: column; max-height: inherit; }
+    .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 8px 16px; border-bottom: 1px solid #e6e0d2; }
     .dlg-head h2 { margin: 0; font-size: 18px; }
-    .dlg-body { padding: 14px 16px; overflow: auto; }
-    .dlg-foot { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #e6e0d2; }
+    .dlg-body { padding: 10px 12px; overflow: auto; -webkit-overflow-scrolling: touch; min-height: 0; flex: 1; }
+    .dlg-foot { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid #e6e0d2; }
     .btn { padding: 12px 16px; border-radius: 12px; font-weight: 700; background: #ece6d8; color: var(--ink); }
     .btn.primary { background: var(--felt); color: #fff; flex: 1; }
     .btn.danger { background: #f6dcda; color: var(--red); }
     .btn.small { padding: 8px 12px; font-size: 14px; }
     .x { background: none; font-size: 24px; color: var(--muted); width: 36px; height: 36px; }
 
-    .seg { display: flex; background: #ece6d8; border-radius: 10px; padding: 3px; margin-bottom: 14px; }
-    .seg button { flex: 1; padding: 8px; border-radius: 8px; background: none; color: var(--ink); font-weight: 600; font-size: 14px; }
+    .seg { display: flex; background: #ece6d8; border-radius: 10px; padding: 3px; margin-bottom: 10px; }
+    .seg button { flex: 1; padding: 7px; border-radius: 8px; background: none; color: var(--ink); font-weight: 600; font-size: 14px; }
     .seg button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 
-    .entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .entry-col { border-radius: 12px; padding: 10px; background: #fff; border-top: 4px solid var(--c); }
-    .entry-col h3 { margin: 0 0 8px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .field { margin-bottom: 10px; }
+    .entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .entry-col { border-radius: 12px; padding: 8px; background: #fff; border-top: 4px solid var(--c); }
+    .entry-col h3 { margin: 0 0 6px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .field { margin-bottom: 7px; }
+    .field label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
     .num {
-      width: 100%; padding: 10px; border: 1px solid #d9d2c2; border-radius: 10px; font-size: 18px;
+      width: 100%; padding: 7px 10px; border: 1px solid #d9d2c2; border-radius: 10px; font-size: 18px;
       background: #fffdf8; color: var(--ink); text-align: right;
     }
     .num:focus { outline: 2px solid var(--gold); border-color: transparent; }
     .stepper { display: flex; align-items: center; justify-content: space-between; background: #fffdf8; border: 1px solid #d9d2c2; border-radius: 10px; }
-    .stepper button { width: 38px; height: 38px; background: none; font-size: 20px; color: var(--felt); font-weight: 700; }
+    .stepper button { width: 38px; height: 34px; background: none; font-size: 20px; color: var(--felt); font-weight: 700; }
     .stepper output { font-weight: 700; font-size: 17px; }
-    .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 6px 0; }
+    .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 3px 0; }
     .check input { width: 20px; height: 20px; accent-color: var(--felt); }
     .signrow { display: flex; gap: 6px; }
     .signrow .num { flex: 1; }
     .signbtn { width: 44px; border-radius: 10px; background: #ece6d8; font-size: 20px; font-weight: 800; color: var(--ink); }
-    .subtotal { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d9d2c2; display: flex; justify-content: space-between; font-weight: 800; font-size: 18px; }
+    .subtotal { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #d9d2c2; display: flex; justify-content: space-between; font-weight: 800; font-size: 18px; }
     .subtotal.neg b { color: var(--red); }
     .can { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
     .can::before { content: ""; width: 10px; height: 14px; border-radius: 2px; background: var(--cc); box-shadow: 0 0 0 1.5px rgba(255,255,255,.6); }
@@ -169,7 +176,7 @@
     .suit3 svg { width: 1.05em; height: 1.05em; fill: currentColor; }
     .chip.r3 .suit3 { color: #ff5a52; margin-right: 2px; }
     .chip.r3 { background: rgba(255,255,255,.12); color: #ff8a80; }
-    .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.4; margin: 8px 0 0; }
 
     .set-section { margin-bottom: 20px; }
     .set-section h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 8px; }
@@ -496,7 +503,7 @@ function renderEntry() {
     const sc = calcScore(d);
     return `<div class="entry-col" style="--c:${COLORS[i]}">
       <h3>${esc(state.names[i])}</h3>
-      <div class="field"><label>Kaartpunten (tafel − hand)</label>
+      <div class="field"><label>Kaartpunten</label>
         <div class="signrow">
           <button type="button" class="signbtn" data-neg="${i}" aria-label="Plus/min">${d.neg ? '−' : '+'}</button>
           <input class="num" data-cards="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(d.cards)}" placeholder="0">
@@ -511,7 +518,7 @@ function renderEntry() {
       <div class="subtotal ${sc < 0 ? 'neg' : ''}"><span>Totaal</span><b data-sub="${i}">${fmt(sc)}</b></div>
     </div>`;
   }).join('');
-  $('#entry-hint').textContent = 'Niet uitgekomen? Haal het vinkje weg: rode drieën tellen dan negatief. Kaartpunten: wat er op tafel ligt min wat je nog in de hand hebt (− als het negatief uitvalt).';
+  $('#entry-hint').textContent = 'Kaartpunten: tafel min hand (+/− om te wisselen). Niet uitgekomen? Vinkje weg: rode drieën tellen negatief.';
 }
 
 $('#mode-seg').addEventListener('click', e => {
