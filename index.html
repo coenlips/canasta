@@ -508,18 +508,18 @@ function renderEntry() {
     const sc = calcScore(d);
     return `<div class="entry-col" style="--c:${COLORS[i]}">
       <h3>${esc(state.names[i])}</h3>
-      <div class="field"><label>Kaartpunten</label>
-        <div class="signrow">
-          <button type="button" class="signbtn" data-neg="${i}" aria-label="Plus/min">${d.neg ? '−' : '+'}</button>
-          <input class="num" data-cards="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(d.cards)}" placeholder="0">
-        </div>
-      </div>
       ${step('natural', '<span class="can red">Rode canasta’s</span>', 20, 'red')}
       ${step('mixed', '<span class="can black">Zwarte canasta’s</span>', 20, 'black')}
       ${step('red', '<span class="suit3"><svg viewBox="0 0 24 24"><path d="M12 21.5C6 16.5 1.5 12.8 1.5 8A5.3 5.3 0 0 1 12 5.6 5.3 5.3 0 0 1 22.5 8c0 4.8-4.5 8.5-10.5 13.5z"/></svg><svg viewBox="0 0 24 24"><path d="M12 1.5 21 12l-9 10.5L3 12z"/></svg></span>Rode drieën', 4)}
       <label class="check"><input type="checkbox" data-chk="${i}:melded" ${d.melded ? 'checked' : ''}> Uitgekomen</label>
       <label class="check"><input type="checkbox" data-chk="${i}:out" ${d.out ? 'checked' : ''}> Uitgegaan</label>
       <label class="check" ${d.out ? '' : 'style="opacity:.4"'}><input type="checkbox" data-chk="${i}:concealed" ${d.concealed ? 'checked' : ''} ${d.out ? '' : 'disabled'}> Verborgen uit</label>
+      <div class="field" style="margin-top:6px"><label>Kaartpunten</label>
+        <div class="signrow">
+          <button type="button" class="signbtn" data-neg="${i}" aria-label="Plus/min">${d.neg ? '−' : '+'}</button>
+          <input class="num" data-cards="${i}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(d.cards)}" placeholder="0">
+        </div>
+      </div>
       <div class="subtotal ${sc < 0 ? 'neg' : ''}"><span>Totaal</span><b data-sub="${i}">${fmt(sc)}</b></div>
     </div>`;
   }).join('');
