@@ -73,6 +73,9 @@
     }
     .meld span { font-size: 12px; opacity: .9; }
     .meld b { font-size: 24px; }
+    .meld span { white-space: nowrap; }
+    .meld.word { flex-direction: column; align-items: flex-start; gap: 0; }
+    .meld b.word { font-size: 20px; line-height: 1.1; text-transform: capitalize; }
     .togo { font-size: 12px; color: var(--muted); margin-top: 6px; }
     .progress { height: 5px; border-radius: 3px; background: #e7e1d3; margin-top: 4px; overflow: hidden; }
     .progress i { display: block; height: 100%; background: var(--c); width: 0; transition: width .4s; }
@@ -257,7 +260,7 @@
             <button type="button" class="btn small" id="s-add-th">+ Regel</button>
             <button type="button" class="btn small" id="s-reset-th">Standaard</button>
           </div>
-          <p class="hint">De bovenste regel geldt voor alles onder de volgende grens (ook bij een negatieve stand).</p>
+          <p class="hint">De bovenste regel geldt voor alles onder de volgende grens (ook bij een negatieve stand). Bij "Uitkomen met" kun je een getal invullen of een woord, zoals <i>canasta</i>.</p>
         </div>
         <div class="set-section">
           <h3>Waardes voor de rekenhulp</h3>
@@ -287,11 +290,15 @@
 'use strict';
 const KEY = 'canasta-v1';
 
+const DEFAULT_TARGET = 10000;
+const SETTINGS_VERSION = 2;
 const DEFAULT_THRESHOLDS = [
   { from: null, need: 15 },
   { from: 0, need: 50 },
   { from: 1500, need: 90 },
   { from: 3000, need: 120 },
+  { from: 5000, need: 150 },
+  { from: 7500, need: 'canasta' },
 ];
 const DEFAULT_BONUS = {
   natural: 500,   // rode (zuivere) canasta
@@ -314,11 +321,12 @@ const clone = o => JSON.parse(JSON.stringify(o));
 function freshState(prev) {
   return {
     names: prev ? prev.names : ['Team 1', 'Team 2'],
-    target: prev ? prev.target : 5000,
+    target: prev ? prev.target : DEFAULT_TARGET,
     thresholds: prev ? prev.thresholds : clone(DEFAULT_THRESHOLDS),
     bonus: prev ? prev.bonus : { ...DEFAULT_BONUS },
     mode: prev ? prev.mode : 'calc',
     rounds: [],
+    v: SETTINGS_VERSION,
     celebrated: false,
   };
 }
@@ -326,6 +334,8 @@ let state;
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!state || !Array.isArray(state.rounds)) state = freshState();
 state.bonus = { ...DEFAULT_BONUS, ...(state.bonus || {}) };
+// nieuwe standaardverdeling en eindscore overnemen bij een oudere versie
+if ((state.v || 1) < SETTINGS_VERSION) { state.thresholds = clone(DEFAULT_THRESHOLDS); state.target = DEFAULT_TARGET; state.v = SETTINGS_VERSION; }
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
 const $ = s => document.querySelector(s);
@@ -372,9 +382,9 @@ function render() {
     return `<div class="team-head ${lead === i && state.rounds.length ? 'leader' : ''}" style="--c:${COLORS[i]}">
       <div class="team-name">${esc(state.names[i])}</div>
       <div class="team-total ${t[i] < 0 ? 'neg' : ''}">${fmt(t[i])}</div>
-      <div class="meld"><span>Uitkomen met</span><b>${need ?? '–'}</b></div>
+      <div class="meld ${typeof need === 'string' ? 'word' : ''}"><span>Uitkomen met</span><b class="${typeof need === 'string' ? 'word' : ''}">${esc(need ?? '–')}</b></div>
       <div class="progress"><i style="width:${pct}%"></i></div>
-      <div class="togo">${togo > 0 ? `Nog ${fmt(togo)} te gaan` : 'Doel bereikt!'}${nx ? ` · ${nx.need} vanaf ${fmt(nx.from)}` : ''}</div>
+      <div class="togo">${togo > 0 ? `Nog ${fmt(togo)} te gaan` : 'Doel bereikt!'}${nx ? ` · ${esc(nx.need)} vanaf ${fmt(nx.from)}` : ''}</div>
     </div>`;
   }).join('');
 
@@ -608,12 +618,14 @@ $('#btn-new').addEventListener('click', () => newGame());
 
 /* ---------- Instellingen ---------- */
 let thDraft = [];
+// een getal, of tekst zoals 'canasta'
+function parseNeed(v) { v = String(v).trim(); return /^-?\d+$/.test(v) ? +v : (v || 0); }
 function renderThresholds() {
   const sorted = [thDraft.find(t => t.from === null), ...thDraft.filter(t => t.from !== null)];
   $('#s-thresholds').innerHTML = sorted.map((t, i) => t.from === null
-    ? `<tr><td class="fixed">lager / start</td><td><input class="num" data-th-need="${thDraft.indexOf(t)}" type="number" inputmode="numeric" value="${t.need}"></td><td></td></tr>`
+    ? `<tr><td class="fixed">lager / start</td><td><input class="num" data-th-need="${thDraft.indexOf(t)}" type="text" inputmode="text" value="${esc(t.need)}"></td><td></td></tr>`
     : `<tr><td><input class="num" data-th-from="${thDraft.indexOf(t)}" type="number" inputmode="numeric" step="5" value="${t.from}"></td>
-        <td><input class="num" data-th-need="${thDraft.indexOf(t)}" type="number" inputmode="numeric" value="${t.need}"></td>
+        <td><input class="num" data-th-need="${thDraft.indexOf(t)}" type="text" inputmode="text" value="${esc(t.need)}"></td>
         <td><button type="button" class="del" data-th-del="${thDraft.indexOf(t)}" aria-label="Regel verwijderen">×</button></td></tr>`).join('');
 }
 function openSettings() {
@@ -629,7 +641,7 @@ function openSettings() {
 $('#s-thresholds').addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.thFrom !== undefined) thDraft[+t.dataset.thFrom].from = t.value === '' ? 0 : +t.value;
-  if (t.dataset.thNeed !== undefined) thDraft[+t.dataset.thNeed].need = +t.value || 0;
+  if (t.dataset.thNeed !== undefined) thDraft[+t.dataset.thNeed].need = parseNeed(t.value);
 });
 $('#s-thresholds').addEventListener('click', e => {
   const b = e.target.closest('[data-th-del]');
@@ -639,15 +651,15 @@ $('#s-thresholds').addEventListener('click', e => {
 });
 $('#s-add-th').addEventListener('click', () => {
   const max = Math.max(0, ...thDraft.filter(t => t.from !== null).map(t => t.from));
-  const lastNeed = Math.max(...thDraft.map(t => t.need));
-  thDraft.push({ from: max + 1500, need: lastNeed + 30 });
+  const nums = thDraft.map(t => t.need).filter(n => typeof n === 'number');
+  thDraft.push({ from: max + 1500, need: nums.length ? Math.max(...nums) + 30 : 50 });
   renderThresholds();
 });
 $('#s-reset-th').addEventListener('click', () => { thDraft = clone(DEFAULT_THRESHOLDS); renderThresholds(); });
 $('#settings-form').addEventListener('submit', e => {
   if (!e.submitter || e.submitter.value !== 'save') return;
   state.names = [$('#s-name-a').value.trim() || 'Team 1', $('#s-name-b').value.trim() || 'Team 2'];
-  state.target = parseInt($('#s-target').value, 10) || 5000;
+  state.target = parseInt($('#s-target').value, 10) || DEFAULT_TARGET;
   // dubbele grenzen samenvoegen (laatste wint)
   const map = new Map();
   for (const t of thDraft) map.set(t.from, t.need);
