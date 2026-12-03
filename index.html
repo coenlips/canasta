@@ -101,7 +101,7 @@
     .cell .pts.neg { color: #ff8a80; }
     .cell .pts.pos::before { content: "+"; opacity: .6; }
     .cell .run { font-size: 12px; color: rgba(255,255,255,.6); }
-    .cell .det { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 2px; }
+    .cell .det { font-size: 11px; color: rgba(255,255,255,.45); margin-bottom: 2px; }
     .cell.b { text-align: right; }
     .out-badge { display: inline-block; font-size: 10px; background: var(--gold); color: #3b2a00; border-radius: 5px; padding: 1px 5px; margin-left: 4px; vertical-align: middle; font-weight: 700; }
     .empty { text-align: center; color: rgba(255,255,255,.6); padding: 40px 20px; line-height: 1.5; }
@@ -417,14 +417,14 @@ function render() {
       const d = r.detail ? detailText(r.detail[i]) : r.split ? splitText(r.split[i]) : '';
       const out = r.detail && r.detail[i].out ? '<span class="out-badge">UIT</span>' : '';
       return `<div class="cell ${i ? 'b' : 'a'}">
+        ${d ? `<div class="det">${d}</div>` : ''}
         <div class="pts ${s < 0 ? 'neg' : 'pos'}">${fmt(s)}${out}</div>
         <div class="run">= ${fmt(run[i])}</div>
-        ${d ? `<div class="det">${d}</div>` : ''}
       </div>`;
     };
     return `<button class="round" data-idx="${idx}">${cell(0)}<div class="no">${idx + 1}</div>${cell(1)}</button>`;
   });
-  rounds.innerHTML = rows.reverse().join('');
+  rounds.innerHTML = rows.join(''); // oudste ronde bovenaan, nieuwste onderaan
 }
 function detailText(d) {
   const parts = [];
@@ -599,11 +599,13 @@ $('#round-form').addEventListener('submit', e => {
     rec = { scores: draft.detail.map(calcScore), detail: clone(draft.detail) };
   }
   const before = winner();
+  const added = editIdx === null;
   if (editIdx !== null) state.rounds[editIdx] = rec; else state.rounds.push(rec);
   const w = winner();
   if (w === null) state.celebrated = false;
   save();
   render();
+  if (added) setTimeout(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }), 50); // nieuwste ronde in beeld
   if (w !== null && (!state.celebrated || before === null)) {
     state.celebrated = true; save();
     setTimeout(() => celebrate(w), 250);
