@@ -202,6 +202,8 @@
     .rules-body table { border-collapse: collapse; width: 100%; margin: 4px 0 6px; }
     .rules-body td { padding: 3px 4px; border-bottom: 1px solid #f0ebe0; }
     .rules-body td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
+    .rules-close { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 8px; padding: 10px; border-radius: 10px; background: var(--felt); color: #fff; font-weight: 700; }
+    .rules-close span { width: 9px; height: 9px; border-right: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(-135deg) translate(-2px, -2px); }
     .rules-body .note { color: var(--muted); font-size: 12px; }
     .set-section h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 8px; }
     .txt { width: 100%; padding: 10px; border: 1px solid #d9d2c2; border-radius: 10px; font-size: 16px; background: #fffdf8; color: var(--ink); }
@@ -835,16 +837,16 @@ function rulesHtml() {
       <li>Leg combinaties op tafel of leg kaarten aan bij je eigen combinaties.</li>
       <li>Sluit af door één kaart op de aflegstapel te leggen.</li>
     </ul>
-    <h4>Combinaties en wilde kaarten</h4>
+    <h4>Combinaties en jokers</h4>
     <ul>
       <li>Een combinatie is minstens 3 kaarten van dezelfde waarde (bijv. drie vrouwen). Volgordes tellen niet.</li>
-      <li>Jokers en tweeën zijn wild. In een combinatie liggen altijd meer gewone dan wilde kaarten, en hooguit 3 wilde.</li>
+      <li>Jokers en tweeën tellen als joker. In een combinatie liggen altijd meer gewone kaarten dan jokers, en hooguit 3 jokers.</li>
       <li>Drieën mag je niet in combinaties gebruiken (zwarte drieën alleen bij uitgaan).</li>
     </ul>
     <h4>Canasta</h4>
     <ul>
-      <li><span class="can red">Rode canasta</span> (zuiver): 7 kaarten zonder wilde kaarten: <b>${fmt(B.natural)}</b>.</li>
-      <li><span class="can black">Zwarte canasta</span> (gemengd): 7 kaarten met wilde kaarten: <b>${fmt(B.mixed)}</b>.</li>
+      <li><span class="can red">Rode canasta</span> (zuiver): 7 kaarten zonder jokers: <b>${fmt(B.natural)}</b>.</li>
+      <li><span class="can black">Zwarte canasta</span> (gemengd): 7 kaarten met één of meer jokers: <b>${fmt(B.mixed)}</b>.</li>
     </ul>
     <h4>Uitkomen</h4>
     <p>Je eerste keer neerleggen moet samen minstens dit aantal kaartpunten zijn, afhankelijk van je stand:</p>
@@ -855,7 +857,7 @@ function rulesHtml() {
       <li>Zwarte drie: afleggen blokkeert de aflegstapel voor je tegenstander voor één beurt.</li>
     </ul>
     <h4>De aflegstapel pakken</h4>
-    <p>Je mag de hele aflegstapel pakken als je de bovenste kaart meteen gebruikt: met twee gewone kaarten van dezelfde waarde uit je hand, of door hem aan te leggen bij een eigen combinatie. Ligt er een wilde kaart in de aflegstapel (bevroren), dan alleen met twee gewone kaarten uit je hand.</p>
+    <p>Je mag de hele aflegstapel pakken als je de bovenste kaart meteen gebruikt: met twee gewone kaarten van dezelfde waarde uit je hand, of door hem aan te leggen bij een eigen combinatie. Ligt er een joker in de aflegstapel (bevroren), dan alleen met twee gewone kaarten uit je hand.</p>
     <h4>Uitgaan</h4>
     <p>Je mag pas uitgaan (al je kaarten kwijt) als je minstens één canasta hebt. Uitgaan levert <b>${fmt(B.goOut)}</b> op, en <b>${fmt(B.concealed)}</b> extra als je alles in één keer neerlegt zonder eerder te zijn uitgekomen (verborgen uit).</p>
     <h4>Kaartwaarde bij het tellen</h4>
@@ -866,11 +868,13 @@ function rulesHtml() {
       <tr><td>Vier t/m zeven, zwarte drie</td><td>5</td></tr>
     </table>
     <p>Score per ronde: kaarten op tafel min kaarten in je hand, plus canasta's, rode drieën en uitgaan. Dat rekent de rekenhulp voor je uit.</p>
-    <p class="note">Huisregels verschillen per tafel. De puntwaardes en uitkomgrenzen hierboven komen uit je instellingen.</p>`;
+    <p class="note">Huisregels verschillen per tafel. De puntwaardes en uitkomgrenzen hierboven komen uit je instellingen.</p>
+    <button type="button" class="rules-close" id="rules-close" aria-label="Spelregels inklappen">Inklappen <span></span></button>`;
 }
 function openSettings() {
   $('#rules-body').innerHTML = rulesHtml();
   $('.rules').open = false;
+  $('#rules-close').onclick = () => { $('.rules').open = false; $('.rules summary').scrollIntoView({ block: 'nearest' }); };
   $('#s-name-a').value = state.names[0];
   $('#s-name-b').value = state.names[1];
   $('#s-target').value = state.target;
