@@ -203,8 +203,8 @@
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
     .legend i { width: 16px; height: 3px; border-radius: 2px; background: var(--c); }
     .legend .ref i { height: 0; border-top: 2px dashed #b9ae95; background: none; }
-    .chart-wrap { position: relative; touch-action: none; }
-    #chart { display: block; width: 100%; }
+    .chart-wrap { position: relative; touch-action: none; margin: 0 -12px; } /* tot de randen van het venster */
+    #chart { display: block; width: 100%; height: auto; }
     #chart text { font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--muted); font-variant-numeric: tabular-nums; }
     #chart .lbl { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
     #chart .end { font-size: 12px; font-weight: 700; fill: var(--ink); }
@@ -280,7 +280,6 @@
       <div class="dlg-body">
         <div class="legend" id="chart-legend"></div>
         <div class="chart-wrap" id="chart-wrap"><svg id="chart" role="img" aria-label="Lijngrafiek van de stand per ronde"></svg><div class="tip" id="chart-tip"></div></div>
-        <p class="hint" id="chart-est" style="color:var(--ink);font-size:14px"></p>
         <p class="hint">Tik of veeg over de grafiek voor de stand per ronde. Stippellijnen: de grenzen voor uitkomen en de eindscore; de gouden stippellijn rechts is de verwachte laatste ronde.</p>
       </div>
     </form>
@@ -686,10 +685,11 @@ function renderChart() {
   const all = series.flat();
   const W = wrap.clientWidth, H = Math.max(220, Math.min(340, Math.round(W * 0.75)));
   const nameW = Math.min(90, Math.max(...state.names.map(s => s.length)) * 7 + 10);
-  const m = { l: 44, r: nameW, t: 16, b: 26 };
+  const m = { l: 50, r: 14, t: 16, b: 26 };
   // y-as tot de eindscore; x-as tot het verwachte aantal rondes (huidig gemiddelde per ronde van wie het snelst gaat)
   const est = estimateRounds(series, n);
   const nX = Math.max(n, est || 0, 1);
+  if (n >= nX) m.r = nameW; // laatste ronde helemaal rechts: ruimte voor de namen
   let lo = Math.min(0, ...all), hi = Math.max(state.target, ...all);
   const step = niceStep(hi - lo, 5);
   lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step - 1e-9) * step;
@@ -713,7 +713,7 @@ function renderChart() {
   }
   // x-as: rondenummers
   const every = Math.ceil(nX / Math.floor((W - m.l - m.r) / 28));
-  for (let i = 0; i <= nX; i += every) if (nX - i >= every / 2 || i === nX) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${i}</text>`;
+  for (let i = 0; i <= nX; i += every) if (nX - i > every / 2 || i === nX) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${i}</text>`;
   if (nX % every) g += `<text x="${X(nX)}" y="${H - 8}" text-anchor="middle">${nX}</text>`;
   if (est && est > n) {
     g += `<line x1="${X(est)}" x2="${X(est)}" y1="${m.t}" y2="${H - m.b}" stroke="#c9952e" stroke-width="1" stroke-dasharray="2 4"/>`;
@@ -731,13 +731,9 @@ function renderChart() {
   // aanwijslijn voor tikken
   g += `<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="#8a8170" stroke-width="1" visibility="hidden"/>`;
   g += `<g id="cross-dots"></g>`;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.removeAttribute('height');
   svg.innerHTML = g;
   chartGeo = { X, Y, n, nX, series, m, W, H };
-  const left = est ? est - n : 0;
-  $('#chart-est').textContent = n && est && left > 0
-    ? `Bij dit tempo is het spel over ongeveer ${left} ronde${left === 1 ? '' : 's'} uit (rond ronde ${est}).`
-    : (winner() !== null ? 'Het spel is uit.' : 'Nog niet te voorspellen: niemand komt er gemiddeld op vooruit.');
 }
 // verwachte ronde waarin iemand de eindscore haalt, op basis van het gemiddelde per ronde tot nu toe
 function estimateRounds(series, n) {
@@ -775,7 +771,9 @@ cw.addEventListener('pointerdown', e => chartPoint(e.clientX));
 cw.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) chartPoint(e.clientX); });
 cw.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { $('#chart-tip').style.display = 'none'; $('#cross')?.setAttribute('visibility', 'hidden'); $('#cross-dots') && ($('#cross-dots').innerHTML = ''); } });
 $('#btn-chart').addEventListener('click', () => { $('#dlg-chart').showModal(); renderChart(); });
-addEventListener('resize', () => { if ($('#dlg-chart').open) renderChart(); });
+// opnieuw tekenen als de breedte verandert (draaien, venster dat later zijn maat krijgt)
+let lastW = 0;
+new ResizeObserver(() => { const w = cw.clientWidth; if ($('#dlg-chart').open && w && w !== lastW) { lastW = w; renderChart(); } }).observe(cw);
 
 /* ---------- Nieuw spel ---------- */
 function newGame(ask = true) {
