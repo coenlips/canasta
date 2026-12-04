@@ -874,7 +874,7 @@ function rulesHtml() {
 function openSettings() {
   $('#rules-body').innerHTML = rulesHtml();
   $('.rules').open = false;
-  $('#rules-close').onclick = () => { $('.rules').open = false; $('.rules summary').scrollIntoView({ block: 'nearest' }); };
+  $('#rules-close').onclick = () => { $('.rules').open = false; $('#settings-form .dlg-body').scrollTop = 0; }; // terug naar boven, met ruimte boven de knop
   $('#s-name-a').value = state.names[0];
   $('#s-name-b').value = state.names[1];
   $('#s-target').value = state.target;
