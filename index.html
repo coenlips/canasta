@@ -185,6 +185,24 @@
     .hint { font-size: 12px; color: var(--muted); line-height: 1.4; margin: 8px 0 0; }
 
     .set-section { margin-bottom: 20px; }
+    /* Spelregels: groene knop die naar beneden openklapt */
+    .rules { margin-bottom: 18px; }
+    .rules summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+      background: var(--felt); color: #fff; font-weight: 700; padding: 12px 16px; border-radius: 12px;
+    }
+    .rules summary::-webkit-details-marker { display: none; }
+    .rules summary::after { content: ""; width: 9px; height: 9px; border-right: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(45deg) translateY(-3px); transition: transform .2s; }
+    .rules[open] summary::after { transform: rotate(-135deg) translateY(-3px); }
+    .rules[open] summary { border-radius: 12px 12px 0 0; }
+    .rules-body { background: #fff; border: 1px solid #e6e0d2; border-top: 0; border-radius: 0 0 12px 12px; padding: 4px 14px 12px; font-size: 14px; line-height: 1.5; }
+    .rules-body h4 { margin: 12px 0 4px; font-size: 14px; color: var(--felt); }
+    .rules-body p, .rules-body ul { margin: 0 0 6px; }
+    .rules-body ul { padding-left: 18px; }
+    .rules-body table { border-collapse: collapse; width: 100%; margin: 4px 0 6px; }
+    .rules-body td { padding: 3px 4px; border-bottom: 1px solid #f0ebe0; }
+    .rules-body td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
+    .rules-body .note { color: var(--muted); font-size: 12px; }
     .set-section h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 8px; }
     .txt { width: 100%; padding: 10px; border: 1px solid #d9d2c2; border-radius: 10px; font-size: 16px; background: #fffdf8; color: var(--ink); }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -290,6 +308,7 @@
     <form method="dialog" class="dlg" id="settings-form">
       <div class="dlg-head"><h2>Instellingen</h2><button class="x" value="cancel" aria-label="Sluiten">×</button></div>
       <div class="dlg-body">
+        <details class="rules"><summary>Spelregels</summary><div class="rules-body" id="rules-body"></div></details>
         <div class="set-section">
           <h3>Spelers of teams</h3>
           <div class="row2">
@@ -795,7 +814,63 @@ function renderThresholds() {
         <td><input class="num" data-th-need="${thDraft.indexOf(t)}" type="text" inputmode="text" value="${esc(t.need)}"></td>
         <td><button type="button" class="del" data-th-del="${thDraft.indexOf(t)}" aria-label="Regel verwijderen">×</button></td></tr>`).join('');
 }
+function rulesHtml() {
+  const B = state.bonus;
+  const th = sortedThresholds();
+  const need = t => typeof t.need === 'number' ? fmt(t.need) + ' punten' : esc(String(t.need).charAt(0).toUpperCase() + String(t.need).slice(1));
+  const meldRows = th.map((t, i) => {
+    const nx = th[i + 1];
+    const range = t.from === null ? (nx ? `onder ${fmt(nx.from)}` : 'altijd')
+      : nx ? `${fmt(t.from)} – ${fmt(nx.from)}` : `vanaf ${fmt(t.from)}`;
+    return `<tr><td>Stand ${range}</td><td>${need(t)}</td></tr>`;
+  }).join('');
+  return `
+    <h4>Doel</h4>
+    <p>Als eerste ${fmt(state.target)} punten halen. Na elke ronde (hand) tel je de punten op; wie na een ronde boven de ${fmt(state.target)} zit en de meeste punten heeft, wint.</p>
+    <h4>Kaarten en delen</h4>
+    <p>Twee spellen kaarten met vier jokers (108 kaarten). Met twee spelers krijgt ieder 15 kaarten, met vier spelers (twee teams) ieder 11. De rest is de stapel; de bovenste kaart gaat open als begin van de aflegstapel.</p>
+    <h4>Een beurt</h4>
+    <ul>
+      <li>Pak de bovenste kaart van de stapel, <i>of</i> de hele aflegstapel (zie onder).</li>
+      <li>Leg combinaties op tafel of leg kaarten aan bij je eigen combinaties.</li>
+      <li>Sluit af door één kaart op de aflegstapel te leggen.</li>
+    </ul>
+    <h4>Combinaties en wilde kaarten</h4>
+    <ul>
+      <li>Een combinatie is minstens 3 kaarten van dezelfde waarde (bijv. drie vrouwen). Volgordes tellen niet.</li>
+      <li>Jokers en tweeën zijn wild. In een combinatie liggen altijd meer gewone dan wilde kaarten, en hooguit 3 wilde.</li>
+      <li>Drieën mag je niet in combinaties gebruiken (zwarte drieën alleen bij uitgaan).</li>
+    </ul>
+    <h4>Canasta</h4>
+    <ul>
+      <li><span class="can red">Rode canasta</span> (zuiver): 7 kaarten zonder wilde kaarten: <b>${fmt(B.natural)}</b>.</li>
+      <li><span class="can black">Zwarte canasta</span> (gemengd): 7 kaarten met wilde kaarten: <b>${fmt(B.mixed)}</b>.</li>
+    </ul>
+    <h4>Uitkomen</h4>
+    <p>Je eerste keer neerleggen moet samen minstens dit aantal kaartpunten zijn, afhankelijk van je stand:</p>
+    <table>${meldRows}</table>
+    <h4>Rode en zwarte drieën</h4>
+    <ul>
+      <li>Rode drie: meteen openleggen en een nieuwe kaart pakken. <b>${fmt(B.redThree)}</b> per stuk, alle vier samen <b>${fmt(B.allRedThrees)}</b>. Niet uitgekomen aan het eind van de ronde? Dan tellen ze min.</li>
+      <li>Zwarte drie: afleggen blokkeert de aflegstapel voor je tegenstander voor één beurt.</li>
+    </ul>
+    <h4>De aflegstapel pakken</h4>
+    <p>Je mag de hele aflegstapel pakken als je de bovenste kaart meteen gebruikt: met twee gewone kaarten van dezelfde waarde uit je hand, of door hem aan te leggen bij een eigen combinatie. Ligt er een wilde kaart in de aflegstapel (bevroren), dan alleen met twee gewone kaarten uit je hand.</p>
+    <h4>Uitgaan</h4>
+    <p>Je mag pas uitgaan (al je kaarten kwijt) als je minstens één canasta hebt. Uitgaan levert <b>${fmt(B.goOut)}</b> op, en <b>${fmt(B.concealed)}</b> extra als je alles in één keer neerlegt zonder eerder te zijn uitgekomen (verborgen uit).</p>
+    <h4>Kaartwaarde bij het tellen</h4>
+    <table>
+      <tr><td>Joker</td><td>50</td></tr>
+      <tr><td>Twee, aas</td><td>20</td></tr>
+      <tr><td>Acht t/m heer</td><td>10</td></tr>
+      <tr><td>Vier t/m zeven, zwarte drie</td><td>5</td></tr>
+    </table>
+    <p>Score per ronde: kaarten op tafel min kaarten in je hand, plus canasta's, rode drieën en uitgaan. Dat rekent de rekenhulp voor je uit.</p>
+    <p class="note">Huisregels verschillen per tafel. De puntwaardes en uitkomgrenzen hierboven komen uit je instellingen.</p>`;
+}
 function openSettings() {
+  $('#rules-body').innerHTML = rulesHtml();
+  $('.rules').open = false;
   $('#s-name-a').value = state.names[0];
   $('#s-name-b').value = state.names[1];
   $('#s-target').value = state.target;
