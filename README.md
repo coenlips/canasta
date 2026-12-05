@@ -7,6 +7,6 @@ Web-app om bij canasta de punten bij te houden van twee spelers of teams, naast 
 - Vuurwerk zodra iemand de eindscore haalt (standaard 10.000).
 - Werkt offline en kan op het beginscherm.
 
-Online: https://coenlips.github.io/canasta/
+Online: https://canasta.coenlips.nl
 
 Lokaal: `python3 -m http.server 8000` en open http://localhost:8000.
