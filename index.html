@@ -100,12 +100,13 @@
     }
     .round:active { background: rgba(255,255,255,.12); }
     .round .no { display: grid; place-items: center; font-size: 12px; color: rgba(255,255,255,.55); font-weight: 700; }
-    .cell { padding: 2px 6px; }
+    /* labeltjes bovenaan, punten en stand onderaan: zo staan beide kanten op dezelfde hoogte */
+    .cell { padding: 2px 6px; display: flex; flex-direction: column; justify-content: flex-end; }
     .cell .pts { font-size: 20px; font-weight: 700; }
     .cell .pts.neg { color: #ff8a80; }
     .cell .pts.pos::before { content: "+"; opacity: .6; }
     .cell .run { font-size: 12px; color: rgba(255,255,255,.6); }
-    .cell .det { font-size: 11px; color: rgba(255,255,255,.45); margin-bottom: 2px; }
+    .cell .det { font-size: 11px; color: rgba(255,255,255,.45); margin-bottom: auto; padding-bottom: 4px; }
     .cell.b { text-align: right; }
     .out-badge { display: inline-block; font-size: 10px; background: var(--gold); color: #3b2a00; border-radius: 5px; padding: 1px 5px; margin-left: 4px; vertical-align: middle; font-weight: 700; }
     .empty { text-align: center; color: rgba(255,255,255,.6); padding: 40px 20px; line-height: 1.5; }
