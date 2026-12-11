@@ -704,6 +704,14 @@ $('#rounds').addEventListener('click', e => {
 });
 $('#btn-add').addEventListener('click', () => openRound());
 
+// Privacy openklappen: het instellingenscherm omhoog scrollen zodat de tekst in beeld komt
+$('.rules.privacy').addEventListener('toggle', e => {
+  if (!e.target.open) return;
+  const body = $('#settings-form .dlg-body');
+  const top = e.target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 10;
+  body.scrollTo({ top, behavior: 'smooth' });
+});
+
 /* ---------- Standverloop (lijngrafiek) ---------- */
 const HEX = ['#2f7fd1', '#d1552f'];
 function niceStep(range, count) {
@@ -894,6 +902,7 @@ function rulesHtml() {
 function openSettings() {
   $('#rules-body').innerHTML = rulesHtml();
   $('.rules').open = false;
+  $('.rules.privacy').open = false;
   $('#rules-close').onclick = () => { $('.rules').open = false; $('#settings-form .dlg-body').scrollTop = 0; }; // terug naar boven, met ruimte boven de knop
   $('#s-name-a').value = state.names[0];
   $('#s-name-b').value = state.names[1];
