@@ -18,12 +18,14 @@ Houdt bij canasta de punten bij van twee spelers of teams, naast elkaar, op iPho
 - `sw.js` – service worker voor offline gebruik, met `CACHE` en de lijst `FILES`
 - `manifest.webmanifest`, `icon.svg`, `apple-touch-icon.png`, `icon-*.png` – app-icoon
 - `tools/csp.py` – zet bij het online zetten de Content-Security-Policy in `index.html`
-- `.github/workflows/pages.yml` – zet de app online
+- `.github/workflows/pages.yml` – zet de app online; `.github/workflows/tests.yml` – draait de tests
+- `tests/` – Playwright-tests: spel starten, ronde invoeren, stand, eindscore, offline
 - `VEILIGHEID.md` – wat geregeld is en de maandelijkse controle
 
 ## Starten en testen
 - Starten: `python3 -m http.server 8000` in de hoofdmap, open http://localhost:8000
-- Er zijn geen automatische tests in deze repo. Test met Playwright op een nagebootste iPhone en iPad.
+- Testen: `cd tests && npm ci && npx playwright test --trace off` (nagebootste iPhone en iPad)
+- GitHub draait de tests bij elke push en pull request (Actions → Tests).
 
 ## Bij een wijziging aan de app
 - Verhoog het getal in `CACHE` in `sw.js` (bijv. `canasta-v33` wordt `canasta-v34`).
@@ -31,7 +33,7 @@ Houdt bij canasta de punten bij van twee spelers of teams, naast elkaar, op iPho
 
 ## Online zetten
 - Vanzelf: elke push naar `main` staat binnen een paar minuten op canasta.coenlips.nl.
-- Alleen de app komt online; README, CLAUDE.md, `.claude/`, `tools/` en VEILIGHEID.md niet.
+- Alleen de app komt online; README, CLAUDE.md, `.claude/`, `tools/`, `tests/` en VEILIGHEID.md niet.
 - Er is geen server, dus Coen hoeft niets te uploaden.
 
 ## Werkwijze

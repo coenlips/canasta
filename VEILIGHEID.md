@@ -6,6 +6,14 @@ Laatste controle: 11 december 2026
 
 Geen. De app is één `index.html` met eigen code, plus `sw.js`, een manifest en iconen. Hij laadt niets van een CDN of een andere site, ook geen lettertypes (de app gebruikt de lettertypes van het toestel).
 
+Alleen voor de automatische tests (niet in de app, komt niet online):
+
+| Onderdeel | Versie | Nieuwste (dec 2026) | Waar | Licentie | Waarvoor |
+|---|---|---|---|---|---|
+| @playwright/test | 1.63.0 | 1.66.0 | `tests/` | Apache-2.0 | Alleen voor de automatische tests, niet in de app |
+
+`npm audit` op deze versie: geen bekende kwetsbaarheden (16 december 2026).
+
 Er is ook geen server: de stand, de namen en de instellingen staan alleen in de browser van het toestel (`localStorage`). Er gaat niets over het internet.
 
 ## Wat er al goed geregeld is
@@ -24,5 +32,6 @@ Er is ook geen server: de stand, de namen en de instellingen staan alleen in de 
 ## Maandelijkse controle
 
 1. Kijk of er nog steeds geen onderdelen van anderen bij gekomen zijn (scripts, lettertypes of iets van een andere site). Komt er iets bij: zet het op de eigen site, zet het in een tabel hierboven en pas de CSP in `tools/csp.py` aan als dat nodig is.
-2. Kijk of de publicatie op GitHub (Actions) gelukt is en of de app normaal opent.
-3. Werk de datum hierboven bij.
+2. Vergelijk de versie van @playwright/test hierboven met `npm view @playwright/test version` en zoek naar beveiligingsmeldingen (`cd tests && npm audit`).
+3. Draai de tests (`cd tests && npx playwright test --trace off`), kijk of de tests en de publicatie op GitHub (Actions) gelukt zijn en of de app normaal opent.
+4. Werk de datum hierboven bij.

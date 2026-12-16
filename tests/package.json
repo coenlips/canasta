@@ -1,0 +1,11 @@
+{
+  "name": "canasta-tests",
+  "private": true,
+  "description": "Automatische tests van de Canasta-puntentelling (Playwright, nagebootste iPhone en iPad)",
+  "scripts": {
+    "test": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
