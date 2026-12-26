@@ -1,6 +1,6 @@
 # Veiligheid en onderhoud van de Canasta-teller
 
-Laatste controle: 11 december 2026
+Laatste controle: 26 december 2026
 
 ## Gebruikte onderdelen van anderen
 
@@ -10,9 +10,9 @@ Alleen voor de automatische tests (niet in de app, komt niet online):
 
 | Onderdeel | Versie | Nieuwste (dec 2026) | Waar | Licentie | Waarvoor |
 |---|---|---|---|---|---|
-| @playwright/test | 1.63.0 | 1.66.0 | `tests/` | Apache-2.0 | Alleen voor de automatische tests, niet in de app |
+| @playwright/test | 1.66.1 | 1.66.1 | `tests/` | Apache-2.0 | Alleen voor de automatische tests, niet in de app |
 
-`npm audit` op deze versie: geen bekende kwetsbaarheden (16 december 2026).
+`npm audit` op deze versie: geen bekende kwetsbaarheden (26 december 2026).
 
 Er is ook geen server: de stand, de namen en de instellingen staan alleen in de browser van het toestel (`localStorage`). Er gaat niets over het internet.
 
@@ -24,7 +24,12 @@ Er is ook geen server: de stand, de namen en de instellingen staan alleen in de 
 - De service worker bewaart alleen bestanden van de eigen site en alleen gewone GET-verzoeken.
 - `noindex`: zoekmachines nemen de app niet op.
 
-## Verbeterd bij deze controle
+## Verbeterd op 26 december 2026
+
+1. **Testhulpmiddel bijgewerkt:** @playwright/test van 1.63.0 naar 1.66.1. Dat zit alleen in de automatische tests, niet in de app. Alle tests slagen.
+2. Nagekeken: de app is sinds 11 december niet veranderd, er staan geen geheimen in de geschiedenis en de workflows hebben alleen de rechten die ze nodig hebben.
+
+## Verbeterd op 11 december 2026
 
 1. **Content-Security-Policy** in `index.html`. De browser voert alleen het eigen script uit (herkend aan zijn sha256-vingerafdruk) en de pagina mag met geen enkele andere site praten. De CSP wordt bij het publiceren automatisch toegevoegd door `tools/csp.py` (zie `.github/workflows/pages.yml`), omdat de vingerafdruk bij elke wijziging verandert.
 2. **Alleen de app online.** Voorheen zette de publicatie de hele repo online, ook `README.md` en `CLAUDE.md`. Nu alleen de bestanden die de app nodig heeft.
